@@ -3,7 +3,7 @@ use cardiograph::logger;
 
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use aes_gcm::aead::{Aead, KeyInit};
-use chrono::Local;
+use chrono::{Local, SecondsFormat};
 use std::collections::HashMap;
 use std::net::UdpSocket;
 use std::sync::{Arc, Mutex};
@@ -214,21 +214,35 @@ fn main() -> std::io::Result<()> {
             thread::sleep(Duration::from_secs(args.check_interval));
             let mut map = device_status_map.lock().unwrap();
 
-            for (device_id, status) in map.iter_mut() {
+            // for (device_id, status) in map.iter_mut() {
+
+            //     let since_last = status.last_seen.elapsed();
+
+            //     if since_last > Duration::from_secs(status.heartbeat_interval) {
+                   
+            //         if status.is_up {
+            //             let last_seen = (Local::now()-since_last).format("%Y-%m-%dT%H:%M:%S");
+            //             tracing::warn!(
+            //                 device_id, 
+            //                 %last_seen, 
+            //                 "Device went DOWN:"
+            //             );
+            //         }
+
+            //         status.is_up = false;
+
+            //     };
+
+            // }
+
+            for (device_id, status) in map.iter_mut().filter(|item| item.1.is_up) {
 
                 let since_last = status.last_seen.elapsed();
 
                 if since_last > Duration::from_secs(status.heartbeat_interval) {
                    
-                    if status.is_up {
-                        let last_seen = (Local::now()-since_last).format("%Y-%m-%dT%H:%M:%S");
-                        tracing::warn!(
-                            device_id, 
-                            %last_seen, 
-                            "Device went DOWN:"
-                        );
-                    }
-
+                    let last_seen = (Local::now()-since_last).to_rfc3339_opts(SecondsFormat::Secs, true);
+                    tracing::warn!(device_id, %last_seen, "Device went DOWN:"); 
                     status.is_up = false;
 
                 };
